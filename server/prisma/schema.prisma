@@ -1,0 +1,101 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  password      String
+  name          String?
+  organizations Organization[] @relation("UserOrganizations")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Organization {
+  id          String       @id @default(cuid())
+  name        String
+  users       User[]       @relation("UserOrganizations")
+  subscribers Subscriber[]
+  flows       Flow[]
+  tags        Tag[]
+  accounts    Account[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model Account {
+  id             String       @id @default(cuid())
+  platform       Platform
+  platformId     String       @unique
+  accessToken    String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+enum Platform {
+  FACEBOOK
+  INSTAGRAM
+}
+
+model Subscriber {
+  id             String       @id @default(cuid())
+  platformId     String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String
+  firstName      String?
+  lastName       String?
+  profilePic     String?
+  tags           Tag[]
+  messages       Message[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([platformId, organizationId])
+}
+
+model Tag {
+  id             String       @id @default(cuid())
+  name           String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String
+  subscribers    Subscriber[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([name, organizationId])
+}
+
+model Flow {
+  id             String       @id @default(cuid())
+  name           String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  organizationId String
+  nodes          Json
+  edges          Json
+  published      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model Message {
+  id             String     @id @default(cuid())
+  text           String?
+  mediaUrl       String?
+  direction      Direction
+  subscriber     Subscriber @relation(fields: [subscriberId], references: [id])
+  subscriberId   String
+  createdAt      DateTime   @default(now())
+}
+
+enum Direction {
+  INBOUND
+  OUTBOUND
+}
